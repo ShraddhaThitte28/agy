@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+feed_cache.xml
+.venv/
+venv/
+.idea/
+.vscode/

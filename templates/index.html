@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Tracker & Tweeter</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Favicon (using Google Cloud colored vector style) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><path fill=%22%234285F4%22 d=%22M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z%22/><circle cx=%2212%22 cy=%2212%22 r=%225%22 fill=%22%23FFF%22/></svg>">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation / Header -->
+        <header>
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24">
+                        <!-- BigQuery stylized database cloud icon -->
+                        <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z"/>
+                        <path d="M9 13h6v2H9zm-2-4h10v2H7zm4 8h2v1h-2z" opacity="0.8"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>BigQuery Release Notes</h1>
+                    <p>Track updates and draft social posts instantly</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="status-info">
+                    <div class="status-label">Feed Status</div>
+                    <div class="status-value" id="last-fetched-status">Checking...</div>
+                </div>
+                <button class="btn btn-primary" id="refresh-btn" title="Refresh release notes">
+                    <svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-dashoffset="10"></circle>
+                    </svg>
+                    <svg class="btn-icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                    </svg>
+                    <span class="btn-text">Refresh Details</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Body -->
+        <main class="dashboard">
+            <!-- Left Side: List and Filters -->
+            <section class="feed-panel">
+                <div class="panel-header">
+                    <!-- Search Input -->
+                    <div class="search-box">
+                        <svg class="search-icon" viewBox="0 0 24 24">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                        </svg>
+                        <input type="text" class="search-input" id="search-input" placeholder="Search updates (e.g. partition, trigger)...">
+                    </div>
+
+                    <!-- Category Filters -->
+                    <div class="filter-container">
+                        <div class="filter-label">Filter by Type</div>
+                        <div class="filter-tags" id="filter-tags">
+                            <span class="filter-tag active" data-category="ALL">All</span>
+                            <span class="filter-tag" data-category="FEATURE">Feature</span>
+                            <span class="filter-tag" data-category="CHANGED">Changed</span>
+                            <span class="filter-tag" data-category="BUG FIX">Bug Fix</span>
+                            <span class="filter-tag" data-category="ISSUE">Issue</span>
+                            <span class="filter-tag" data-category="ANNOUNCEMENT">Announcement</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="feed-stats">
+                    <span id="entries-count">Showing 0 updates</span>
+                    <span id="cache-indicator"></span>
+                </div>
+
+                <!-- Release Notes Card List -->
+                <div class="feed-list" id="feed-list">
+                    <!-- Shimmer Placeholders on Load -->
+                    <div class="shimmer-card">
+                        <div class="shimmer-line sh-short"></div>
+                        <div class="shimmer-line sh-long"></div>
+                        <div class="shimmer-line sh-medium"></div>
+                    </div>
+                    <div class="shimmer-card">
+                        <div class="shimmer-line sh-short"></div>
+                        <div class="shimmer-line sh-long"></div>
+                        <div class="shimmer-line sh-medium"></div>
+                    </div>
+                    <div class="shimmer-card">
+                        <div class="shimmer-line sh-short"></div>
+                        <div class="shimmer-line sh-long"></div>
+                        <div class="shimmer-line sh-medium"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Details View and Tweet Composer -->
+            <section class="details-panel" id="details-panel">
+                <!-- Initial Empty State -->
+                <div class="placeholder-view" id="details-placeholder">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                    </svg>
+                    <h3>No Update Selected</h3>
+                    <p>Select a release note card from the list to view its complete details and compose a tweet.</p>
+                </div>
+
+                <!-- Update Content & Tweet Drafting (Hidden initially) -->
+                <div class="details-layout" id="details-layout" style="display: none;">
+                    
+                    <!-- Top Part: Original Update HTML -->
+                    <div class="details-content-card">
+                        <div class="details-meta-header">
+                            <div class="details-meta-left">
+                                <span class="badge" id="details-badge">Feature</span>
+                                <span class="details-date" id="details-date">June 23, 2026</span>
+                            </div>
+                            <a href="#" target="_blank" class="btn btn-secondary btn-sm" id="details-source-link">
+                                <span>Source Release Notes</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px;">
+                                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/>
+                                </svg>
+                            </a>
+                        </div>
+                        
+                        <!-- Dynamically filled release description -->
+                        <div class="release-description" id="release-description-content">
+                            <!-- Filled dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Bottom Part: Tweet Composer & Live Preview -->
+                    <div class="composer-card">
+                        <div class="composer-header">
+                            <div class="composer-title">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                                </svg>
+                                <span>Tweet Composer</span>
+                            </div>
+                        </div>
+
+                        <!-- Template Selector -->
+                        <div class="template-selector">
+                            <div class="template-label">Choose Tweet Format</div>
+                            <div class="template-options">
+                                <button class="template-btn active" data-template="standard">🚀 Standard</button>
+                                <button class="template-btn" data-template="minimalist">📢 Minimalist</button>
+                                <button class="template-btn" data-template="professional">💼 Detailed Tech</button>
+                            </div>
+                        </div>
+
+                        <!-- Textarea & Helper tags -->
+                        <div class="textarea-wrapper">
+                            <textarea class="composer-textarea" id="tweet-textarea" placeholder="Draft your tweet here..."></textarea>
+                            
+                            <div class="helper-tags">
+                                <span class="helper-tag" data-tag="#BigQuery">#BigQuery</span>
+                                <span class="helper-tag" data-tag="#GCP">#GCP</span>
+                                <span class="helper-tag" data-tag="#GoogleCloud">#GoogleCloud</span>
+                                <span class="helper-tag" data-tag="#DataEngineering">#DataEngineering</span>
+                                <span class="helper-tag" data-tag="#SQL">#SQL</span>
+                            </div>
+                        </div>
+
+                        <!-- Real-time Live X/Twitter Preview Card -->
+                        <div class="tweet-preview-section">
+                            <div class="tweet-preview-label">Live Preview on X</div>
+                            <div class="tweet-box">
+                                <div class="tweet-avatar">
+                                    <svg viewBox="0 0 24 24">
+                                        <!-- stylized avatar icon -->
+                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                                    </svg>
+                                </div>
+                                <div class="tweet-body">
+                                    <div class="tweet-user">
+                                        <span class="tweet-name">GCP Release Notes</span>
+                                        <svg class="tweet-verified" viewBox="0 0 24 24" title="Verified Account">
+                                            <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.99-3.818-3.99-.48 0-.941.1-1.358.275C14.77 2.57 13.5 1.75 12 1.75s-2.77.82-3.412 2.035c-.417-.175-.878-.275-1.358-.275-2.108 0-3.818 1.78-3.818 3.99 0 .495.084.965.238 1.4-1.273.65-2.148 2.02-2.148 3.6 0 1.58.875 2.95 2.148 3.6-.154.435-.238.905-.238 1.4 0 2.21 1.71 3.99 3.818 3.99.48 0 .941-.1 1.358-.275C9.23 21.43 10.5 22.25 12 22.25s2.77-.82 3.412-2.035c.417.175.878.275 1.358.275 2.108 0 3.818-1.78 3.818-3.99 0-.495-.084-.965-.238-1.4 1.273-.65 2.148-2.02 2.148-3.6zm-12.72 3.522l-2.87-2.87 1.012-1.01 1.858 1.867 4.969-4.969 1.01 1.01-5.979 5.982z"/>
+                                        </svg>
+                                        <span class="tweet-handle">@GCPReleaseFeed</span>
+                                        <span class="tweet-dot">·</span>
+                                        <span class="tweet-time" id="tweet-preview-time">Just now</span>
+                                    </div>
+                                    <div class="tweet-text" id="tweet-preview-text">
+                                        Draft text goes here...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer actions -->
+                        <div class="composer-footer">
+                            <div class="char-counter" id="char-counter">
+                                <svg class="char-progress-ring">
+                                    <circle class="bg" cx="12" cy="12" r="9"></circle>
+                                    <circle class="bar" cx="12" cy="12" r="9" stroke-dasharray="56.5" stroke-dashoffset="56.5"></circle>
+                                </svg>
+                                <span class="char-text" id="char-count-text">0 / 280</span>
+                            </div>
+                            <div class="composer-actions">
+                                <button class="btn btn-secondary" id="copy-tweet-btn" title="Copy to Clipboard">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                                        <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                                    </svg>
+                                    <span>Copy Text</span>
+                                </button>
+                                <button class="btn btn-twitter" id="share-tweet-btn">
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                                    </svg>
+                                    <span>Tweet on X</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Clipboard / Toast Notification -->
+    <div class="toast" id="toast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span id="toast-message">Copied to Clipboard!</span>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
